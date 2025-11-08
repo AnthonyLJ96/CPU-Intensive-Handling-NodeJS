@@ -1,0 +1,44 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ExcelStatus {
+  QUEUED // File uploaded, waiting in queue
+  PROCESSING // Worker is processing
+  COMPLETED // Successfully processed
+  FAILED // Processing failed
+}
+
+model ProcessedExcel {
+  id     String      @id @default(uuid())
+  name   String // Original filename
+  file   String // File path on disk
+  status ExcelStatus @default(QUEUED)
+
+  // Job tracking
+  jobId    String? @unique @map("job_id")
+  progress Int     @default(0)
+
+  // Processing results
+  totalRows    Int?      @map("total_rows")
+  processedAt  DateTime? @map("processed_at")
+  failedReason String?   @map("failed_reason")
+
+  fileSize Int? @map("file_size") // File size in bytes
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("processed_excels")
+}
